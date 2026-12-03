@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/score.js": { "maxDuration": 60 },
+    "api/name.js": { "maxDuration": 60 }
+  }
+}
