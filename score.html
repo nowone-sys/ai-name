@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>名字评分系统 - AI 姓名学评分</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 860px; margin: 0 auto; }
+    .header { text-align: center; padding: 40px 0 22px; color: #fff; }
+    .header h1 { font-size: 2.3rem; margin-bottom: 10px; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+    .header p { font-size: 1rem; opacity: 0.9; }
+
+    .site-nav { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; }
+    .site-nav a {
+      padding: 10px 22px; border-radius: 25px; text-decoration: none;
+      color: #fff; background: rgba(255,255,255,0.2); font-size: 0.92rem;
+      border: 2px solid transparent; transition: all 0.25s ease;
+    }
+    .site-nav a:hover { background: rgba(255,255,255,0.32); }
+    .site-nav a.active { background: #fff; color: #667eea; font-weight: 600; }
+
+    .card {
+      background: #fff; border-radius: 20px; padding: 30px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-size: 0.95rem; font-weight: 600; color: #333; margin-bottom: 10px; }
+    input[type="text"] {
+      width: 100%; padding: 14px 18px; border: 2px solid #e0e0e0;
+      border-radius: 12px; font-size: 1.05rem; outline: none; transition: border-color .3s ease;
+    }
+    input[type="text"]:focus { border-color: #667eea; }
+
+    .submit-btn {
+      width: 100%; padding: 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff; border: none; border-radius: 12px; font-size: 1.1rem; font-weight: 600;
+      cursor: pointer; transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .submit-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(102,126,234,.4); }
+    .submit-btn:disabled { opacity: .7; cursor: not-allowed; }
+
+    .score-hero { display: flex; align-items: center; gap: 26px; margin-top: 30px; padding-bottom: 24px; border-bottom: 1px dashed #e5e7f0; }
+    .score-ring {
+      --p: 0;
+      width: 132px; height: 132px; border-radius: 50%; flex: 0 0 auto;
+      background: conic-gradient(#667eea calc(var(--p) * 1%), #e8ecf7 0);
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .score-ring::before { content: ''; position: absolute; inset: 11px; background: #fff; border-radius: 50%; }
+    .score-inner { position: relative; z-index: 1; text-align: center; }
+    .score-inner strong { display: block; font-size: 2.1rem; color: #4c51bf; line-height: 1; }
+    .score-inner span { font-size: .78rem; color: #999; }
+    .score-meta h2 { font-size: 1.7rem; color: #333; letter-spacing: 2px; margin-bottom: 8px; }
+    .score-meta p { color: #666; font-size: .9rem; line-height: 1.65; }
+    .level { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: .8rem; margin-bottom: 8px; }
+    .level-good { background: #e6f7ee; color: #1a9c5b; }
+    .level-mid { background: #fff4e6; color: #d97706; }
+    .level-low { background: #fdecec; color: #c53030; }
+
+    .section-title { font-size: 1rem; font-weight: 700; color: #4a5568; margin: 22px 0 14px; }
+    .dimension { margin-bottom: 14px; }
+    .dim-head { display: flex; justify-content: space-between; font-size: .88rem; color: #444; margin-bottom: 6px; }
+    .dim-head b { color: #667eea; }
+    .bar { height: 9px; background: #edf0fa; border-radius: 6px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #667eea, #764ba2); width: 0; transition: width .7s ease; }
+    .dim-comment { font-size: .78rem; color: #999; margin-top: 5px; line-height: 1.5; }
+
+    .tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag { padding: 6px 12px; border-radius: 16px; font-size: .8rem; }
+    .tag.good { background: #eef4ff; color: #4c51bf; }
+    .tag.warn { background: #fff7ed; color: #b45309; }
+
+    .error-message { background: #fee; color: #c33; padding: 15px; border-radius: 10px; margin-top: 20px; text-align: center; }
+    .footer-note { text-align: center; color: rgba(255,255,255,.75); font-size: .8rem; margin: 18px 0 6px; }
+
+    @media (max-width: 600px) {
+      .header h1 { font-size: 1.7rem; }
+      .card { padding: 20px; }
+      .score-hero { flex-direction: column; text-align: center; }
+      .score-meta h2 { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📊 名字评分系统</h1>
+      <p>音韵 · 寓意 · 字形 · 独特性 · 文化底蕴 五维评估</p>
+    </div>
+
+    <div class="site-nav">
+      <a href="/">✨ AI 起名</a>
+      <a class="active" href="/score.html">📊 名字评分</a>
+    </div>
+
+    <div class="card">
+      <div class="form-group">
+        <label>要评分的名字</label>
+        <input type="text" id="nameInput" maxlength="6" placeholder="例如：李思远" />
+      </div>
+      <button class="submit-btn" id="scoreBtn" onclick="startScore()">📊 开始评分</button>
+      <div id="scoreResult"></div>
+    </div>
+
+    <p class="footer-note">评分由 AI 生成，仅供起名参考，不构成命理或专业结论。</p>
+  </div>
+
+  <script>
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function levelClass(total) {
+      if (total >= 80) return 'level-good';
+      if (total >= 65) return 'level-mid';
+      return 'level-low';
+    }
+
+    async function startScore() {
+      const input = document.getElementById('nameInput');
+      const name = input.value.trim();
+      const btn = document.getElementById('scoreBtn');
+      const box = document.getElementById('scoreResult');
+
+      if (!name) {
+        box.innerHTML = '<div class="error-message">请先输入要评分的名字</div>';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ AI 正在评分...';
+      box.innerHTML = '<div class="stream-box" style="text-align:center;color:#888;padding:24px 0;">正在从音韵、寓意、字形、独特性、文化底蕴五个维度分析...</div>';
+
+      try {
+        const r = await fetch('/api/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || '评分失败');
+        renderScore(data);
+      } catch (e) {
+        box.innerHTML = '<div class="error-message">❌ ' + escapeHtml(e.message) + '</div>';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📊 重新评分';
+      }
+    }
+
+    function renderScore(d) {
+      const box = document.getElementById('scoreResult');
+      const dims = (d.dimensions || []).map(dim => `
+        <div class="dimension">
+          <div class="dim-head"><span>${escapeHtml(dim.name)}</span><b>${dim.score} 分</b></div>
+          <div class="bar"><i style="width:${Math.max(0, Math.min(100, Number(dim.score) || 0))}%"></i></div>
+          <div class="dim-comment">${escapeHtml(dim.comment || '')}</div>
+        </div>`).join('');
+
+      const highlights = (d.highlights || []).length
+        ? `<div class="section-title">✨ 名字亮点</div><div class="tag-list">${d.highlights.map(t => `<span class="tag good">${escapeHtml(t)}</span>`).join('')}</div>`
+        : '';
+      const suggestions = (d.suggestions || []).length
+        ? `<div class="section-title">💡 改进建议</div><div class="tag-list">${d.suggestions.map(t => `<span class="tag warn">${escapeHtml(t)}</span>`).join('')}</div>`
+        : '';
+
+      box.innerHTML = `
+        <div class="score-hero">
+          <div class="score-ring" style="--p:${Number(d.total) || 0}">
+            <div class="score-inner"><strong>${Number(d.total) || 0}</strong><span>综合分</span></div>
+          </div>
+          <div class="score-meta">
+            <span class="level ${levelClass(Number(d.total) || 0)}">${escapeHtml(d.level || '')}</span>
+            <h2>${escapeHtml(d.name || '')}</h2>
+            <p>${escapeHtml(d.summary || '')}</p>
+          </div>
+        </div>
+        <div class="section-title">📐 分项评分</div>
+        ${dims}
+        ${highlights}
+        ${suggestions}
+      `;
+    }
+
+    // 从起名页带名字跳转过来时自动评分
+    const params = new URLSearchParams(location.search);
+    const preset = params.get('name');
+    if (preset) {
+      document.getElementById('nameInput').value = preset;
+      startScore();
+    }
+  </script>
+</body>
+</html>
